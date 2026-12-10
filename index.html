@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SplitIt — Tip &amp; Bill Splitter</title>
+<meta name="description" content="Quickly split a restaurant bill and tip between friends.">
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --card: #ffffff;
+    --ink: #1d2a24;
+    --muted: #6b7a72;
+    --accent: #1f7a55;
+    --accent-soft: #e3f1ea;
+    --line: #e2ddd2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  main {
+    width: 100%;
+    max-width: 760px;
+    background: var(--card);
+    border-radius: 20px;
+    box-shadow: 0 10px 40px rgba(29, 42, 36, 0.08);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+  }
+  .inputs { padding: 32px; }
+  .results {
+    padding: 32px;
+    background: var(--accent);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .tagline { color: var(--muted); margin: 0 0 24px; font-size: 0.95rem; }
+  label { display: block; font-weight: 600; font-size: 0.9rem; margin: 18px 0 8px; }
+  .field {
+    display: flex;
+    align-items: center;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    padding: 0 12px;
+    background: #fbfaf7;
+  }
+  .field:focus-within { border-color: var(--accent); }
+  .field span { color: var(--muted); }
+  .field input {
+    border: 0;
+    background: transparent;
+    font-size: 1.15rem;
+    padding: 12px 8px;
+    width: 100%;
+    outline: none;
+    color: var(--ink);
+    text-align: right;
+  }
+  .tips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .tips > * { width: 100%; min-width: 0; }
+  .tips button, .tips input {
+    font: inherit;
+    font-weight: 600;
+    padding: 10px 0;
+    border-radius: 8px;
+    border: 1.5px solid var(--line);
+    background: #fbfaf7;
+    color: var(--ink);
+    cursor: pointer;
+    text-align: center;
+  }
+  .tips button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tips input { cursor: text; outline: none; }
+  .tips input:focus { border-color: var(--accent); }
+  .stepper { display: flex; align-items: center; gap: 12px; }
+  .stepper button {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    border: 1.5px solid var(--line);
+    background: #fbfaf7;
+    font-size: 1.3rem;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  .stepper output { font-size: 1.3rem; font-weight: 700; min-width: 2ch; text-align: center; }
+  .check { display: flex; align-items: center; gap: 8px; margin-top: 18px; font-size: 0.9rem; color: var(--muted); }
+  .row { display: flex; justify-content: space-between; align-items: baseline; }
+  .row .k { opacity: 0.85; font-size: 0.95rem; }
+  .row .k small { display: block; opacity: 0.75; font-size: 0.8rem; }
+  .row .v { font-size: 1.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .big .v { font-size: 2.6rem; }
+  hr { border: 0; border-top: 1px solid rgba(255,255,255,0.25); width: 100%; margin: 4px 0; }
+  .results .actions { margin-top: auto; display: flex; gap: 8px; }
+  .results .actions button {
+    flex: 1;
+    font: inherit;
+    font-weight: 600;
+    padding: 12px;
+    border-radius: 10px;
+    border: 0;
+    cursor: pointer;
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+  }
+  .results .actions button.primary { background: #fff; color: var(--accent); }
+  .note { font-size: 0.8rem; opacity: 0.8; min-height: 1em; }
+  @media (max-width: 640px) {
+    main { grid-template-columns: 1fr; }
+    body { padding: 12px; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <section class="inputs">
+    <h1>SplitIt</h1>
+    <p class="tagline">Split the bill and tip in seconds.</p>
+
+    <label for="bill">Bill amount</label>
+    <div class="field"><span>$</span><input id="bill" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div>
+
+    <label>Tip</label>
+    <div class="tips" id="tips">
+      <button type="button" data-tip="10">10%</button>
+      <button type="button" data-tip="15">15%</button>
+      <button type="button" data-tip="18" class="active">18%</button>
+      <button type="button" data-tip="20">20%</button>
+      <button type="button" data-tip="25">25%</button>
+      <input id="customTip" type="number" inputmode="decimal" min="0" placeholder="Custom" aria-label="Custom tip percent">
+    </div>
+
+    <label>People</label>
+    <div class="stepper">
+      <button type="button" id="minus" aria-label="Fewer people">−</button>
+      <output id="people">2</output>
+      <button type="button" id="plus" aria-label="More people">+</button>
+    </div>
+
+    <label class="check"><input type="checkbox" id="roundUp"> Round each share up to the nearest dollar</label>
+  </section>
+
+  <section class="results" aria-live="polite">
+    <div class="row"><div class="k">Tip<small>total</small></div><div class="v" id="tipTotal">$0.00</div></div>
+    <div class="row"><div class="k">Bill + tip<small>total</small></div><div class="v" id="grandTotal">$0.00</div></div>
+    <hr>
+    <div class="row"><div class="k">Tip<small>per person</small></div><div class="v" id="tipEach">$0.00</div></div>
+    <div class="row big"><div class="k">Each pays<small>per person</small></div><div class="v" id="totalEach">$0.00</div></div>
+    <div class="note" id="note"></div>
+    <div class="actions">
+      <button type="button" id="reset">Reset</button>
+      <button type="button" class="primary" id="copy">Copy summary</button>
+    </div>
+  </section>
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const money = n => n.toLocaleString(undefined, { style: 'currency', currency: 'USD' });
+  let tipPct = 18, people = 2;
+
+  function calc() {
+    const bill = Math.max(0, parseFloat($('bill').value) || 0);
+    const tip = bill * tipPct / 100;
+    const total = bill + tip;
+    let each = total / people;
+    let note = '';
+    if ($('roundUp').checked && bill > 0) {
+      const rounded = Math.ceil(each);
+      const extra = rounded * people - total;
+      if (extra > 0.004) note = `Rounding adds ${money(extra)} extra to the tip.`;
+      each = rounded;
+    }
+    const realTip = each * people - bill;
+    $('tipTotal').textContent = money(bill ? realTip : 0);
+    $('grandTotal').textContent = money(bill ? each * people : 0);
+    $('tipEach').textContent = money(bill ? realTip / people : 0);
+    $('totalEach').textContent = money(bill ? each : 0);
+    $('note').textContent = note;
+    return { bill, each, total: each * people };
+  }
+
+  $('tips').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    document.querySelectorAll('#tips button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    $('customTip').value = '';
+    tipPct = +b.dataset.tip;
+    calc();
+  });
+  $('customTip').addEventListener('input', e => {
+    document.querySelectorAll('#tips button').forEach(x => x.classList.remove('active'));
+    tipPct = Math.max(0, parseFloat(e.target.value) || 0);
+    calc();
+  });
+  $('minus').onclick = () => { people = Math.max(1, people - 1); $('people').textContent = people; calc(); };
+  $('plus').onclick = () => { people = Math.min(99, people + 1); $('people').textContent = people; calc(); };
+  $('bill').addEventListener('input', calc);
+  $('roundUp').addEventListener('change', calc);
+  $('reset').onclick = () => {
+    $('bill').value = ''; $('customTip').value = ''; $('roundUp').checked = false;
+    people = 2; $('people').textContent = 2; tipPct = 18;
+    document.querySelectorAll('#tips button').forEach(x => x.classList.toggle('active', x.dataset.tip === '18'));
+    calc(); $('bill').focus();
+  };
+  $('copy').onclick = async () => {
+    const { bill, each, total } = calc();
+    if (!bill) return;
+    const text = `Bill ${money(bill)} + ${tipPct}% tip = ${money(total)}. Split ${people} ways: ${money(each)} each.`;
+    try { await navigator.clipboard.writeText(text); $('note').textContent = 'Copied! Paste it in the group chat.'; }
+    catch { $('note').textContent = text; }
+  };
+  calc();
+</script>
+</body>
+</html>
